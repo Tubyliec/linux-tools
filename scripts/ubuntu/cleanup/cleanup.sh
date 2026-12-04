@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Ubuntu Cleanup Script
-# Version: 1.0
+# Version: 1.1
 
 # ─────────────────────────────────────────────
 # Colors
@@ -359,6 +359,17 @@ run() {
     fi
 }
 
+# Like run(), but non-zero exit is tolerated (e.g. files in use or not owned by user)
+run_soft() {
+    local msg="$1"; shift
+    if $DRY_RUN; then
+        warn "[DRY-RUN] $msg: $*"
+    else
+        log "  → $msg"
+        "$@" >> "$LOG_FILE" 2>&1 || true
+    fi
+}
+
 show_disk() {
     log "\n${YELLOW}$S_DISK_LABEL${NC}"
     df -h / | tail -1 \
@@ -616,7 +627,7 @@ section "$S_SEC_CACHE"
 if confirm "$S_Q_CACHE"; then
     log "  $S_CURRENT_SIZE: $(du -sh ~/.cache 2>/dev/null | cut -f1)"
     before=$(free_bytes)
-    run "$S_RUN_CACHE" find "${HOME}/.cache" -mindepth 1 -delete
+    run_soft "$S_RUN_CACHE" find "${HOME}/.cache" -mindepth 1 -delete
     freed_report "$before"
 fi
 
@@ -625,7 +636,7 @@ section "$S_SEC_TRASH"
 if confirm "$S_Q_TRASH"; then
     log "  $S_CURRENT_SIZE: $(du -sh ~/.local/share/Trash 2>/dev/null | cut -f1)"
     before=$(free_bytes)
-    run "$S_RUN_TRASH" find "${HOME}/.local/share/Trash" -mindepth 1 -delete
+    run_soft "$S_RUN_TRASH" find "${HOME}/.local/share/Trash" -mindepth 1 -delete
     freed_report "$before"
 fi
 
